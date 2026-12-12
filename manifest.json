@@ -1,0 +1,14 @@
+{
+  "manifestVersion": 2,
+  "id": "sidebar-stash",
+  "version": "1.4.3",
+  "author": "hhucz",
+  "name": { "en": "Sidebar Stash", "zh-CN": "侧栏暂存" },
+  "description": {
+    "en": "Stash group chats, custom sections, projects and conversations across clients on the same Host. Restore manually by default or schedule a return. Requires the Sidebar Stash Web integration (setStashed), not available in stock CH.",
+    "zh-CN": "跨端暂存同一 Host 的群聊、分区、项目和会话，默认手动恢复，也可定时恢复。需要配套的 Web 侧栏补丁（setStashed），原版 CH 暂不支持。"
+  },
+  "categories": ["workflow"],
+  "web": { "apiVersion": 1, "entry": "web.mjs" },
+  "backend": { "apiVersion": 1, "entry": "backend.mjs" }
+}
