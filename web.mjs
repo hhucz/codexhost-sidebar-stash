@@ -10,11 +10,14 @@ export function activate(api) {
   const store = watchStash(api);
   const doc = mount.container.ownerDocument;
   const browser = doc.defaultView;
-  const open = createEditor(mount.container, store.mutate, api.harnesses);
+  let open;
   api.sidebar.registerAction({
     id: 'stash',
     title: { en: 'Stash…', 'zh-CN': '暂存…' },
-    run: item => open(store.find(item) ?? item),
+    run(item) {
+      open ??= createEditor(mount.container, store.mutate, api.harnesses);
+      open(store.find(item) ?? item);
+    },
     restore: {
       title: { en: 'Restore from stash', 'zh-CN': '从暂存恢复' },
       async run(key) {
@@ -30,7 +33,7 @@ export function activate(api) {
   const wake = () => { if (!doc.hidden) void store.refresh(); };
   const options = { signal: api.signal };
   doc.addEventListener('visibilitychange', wake, options);
-  browser.addEventListener('pageshow', wake, options);
+  browser.addEventListener('pageshow', event => { if (event.persisted) wake(); }, options);
   browser.addEventListener('online', wake, options);
   return store.dispose;
 }

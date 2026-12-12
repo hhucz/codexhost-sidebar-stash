@@ -1,8 +1,9 @@
 import { liveRecords, readStash } from './model.mjs';
 
-const compareTitles = new Intl.Collator('zh-CN').compare;
+let collator;
 const compareRecords = (a, b) =>
-  (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity) || compareTitles(a.title, b.title);
+  (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity) ||
+  (collator ??= new Intl.Collator('zh-CN')).compare(a.title, b.title);
 
 export function watchStash(api) {
   let revision = -1, refreshing, timer, closed = false;
@@ -14,11 +15,12 @@ export function watchStash(api) {
   function schedule(now) {
     clearTimeout(timer);
     const due = records[0]?.dueAt;
-    if (due != null) timer = setTimeout(expire, Math.min(due - now, 2_147_483_647));
+    timer = due == null ? undefined : setTimeout(expire, Math.min(due - now, 2_147_483_647));
   }
   function project(next, now) {
+    const due = records[0]?.dueAt;
     records = next;
-    schedule(now);
+    if (due !== records[0]?.dueAt) schedule(now);
     api.sidebar.setStashed(records, syncError);
   }
   function expire() {
@@ -30,9 +32,9 @@ export function watchStash(api) {
     if (first) project(records.slice(first), now);
     else schedule(now);
   }
+  const skip = next => next < revision || (next === revision && !syncError);
   function accept(state) {
-    if (closed || state.revision < revision) return;
-    if (state.revision === revision && !syncError) return;
+    if (closed || skip(state.revision)) return;
     const now = Date.now();
     syncError = '';
     revision = state.revision;
@@ -40,6 +42,9 @@ export function watchStash(api) {
   }
   const receive = settings => {
     if (closed) return;
+    // The backend reply and storage notification can carry the same committed revision.
+    const incoming = settings?.stash?.revision;
+    if (Number.isSafeInteger(incoming) && incoming > 0 && skip(incoming)) return;
     try { accept(readStash(settings)); }
     catch (error) { setError(error); }
   };

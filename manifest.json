@@ -1,7 +1,7 @@
 {
   "manifestVersion": 2,
   "id": "sidebar-stash",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "author": "hhucz",
   "name": { "en": "Sidebar Stash", "zh-CN": "侧栏暂存" },
   "description": {

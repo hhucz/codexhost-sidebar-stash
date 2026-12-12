@@ -141,6 +141,28 @@ test('relaunch ignores past deadlines, orders manual last, and wakes at each nex
   assert.deepEqual(c.view().records.map(key), [key(group)]);
 });
 
+test('a shared deadline expires the latest targets and an unchanged reconnect clears the error', async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1000 });
+  const first = { revision: 1, records: [{ ...thread, dueAt: 1100 }] };
+  const next = { revision: 2, records: [{ ...remote, dueAt: 1100 }, { ...group, dueAt: null }] };
+  let offline = false;
+  const c = client(t, async () => {
+    if (offline) throw new Error('offline');
+    return { stash: first };
+  });
+  await c.store.refresh();
+  t.mock.timers.tick(60);
+  c.send(next);
+  assert.deepEqual(c.projected(), [key(remote), key(group)]);
+  offline = true;
+  await c.store.refresh();
+  assert.equal(c.view().error, 'offline');
+  c.send(next);
+  assert.equal(c.view().error, '');
+  t.mock.timers.tick(40);
+  assert.deepEqual(c.projected(), [key(group)]);
+});
+
 test('old reads, notifications and RPC replies cannot re-hide a restored target after reconnect', async t => {
   const read = deferred(), reply = deferred();
   const record = { ...thread, dueAt: null };
